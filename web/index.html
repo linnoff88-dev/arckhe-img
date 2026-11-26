@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>inemaimg — playground</title>
+<title>ARCKHÉimg — playground</title>
 <style>
   :root {
     --bg: #0b0c10;
@@ -139,7 +139,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>inemaimg <span>playground</span></h1>
+    <h1>ARCKHÉimg <span>playground</span></h1>
     <div class="badge"><span id="dot" class="dot"></span><span id="status">carregando…</span></div>
   </header>
 
@@ -218,7 +218,7 @@
       </div>
       <div class="meta">
         <span id="meta-gpu"></span>
-        <a id="download" href="#" download="inemaimg.png" style="display:none">baixar PNG</a>
+        <a id="download" href="#" download="ARCKHÉimg.png" style="display:none">baixar PNG</a>
       </div>
     </div>
   </div>
@@ -274,7 +274,7 @@ function syncPresets() {
 
 // History: thumbs + metadata persisted in localStorage; full-res images
 // only kept for the current session so we don't blow the 5MB quota.
-const HISTORY_KEY = "inemaimg_history_v1";
+const HISTORY_KEY = "ARCKHÉimg_history_v1";
 const HISTORY_MAX = 40;
 const fullCache = new Map(); // id -> full dataUrl (session only)
 
@@ -365,7 +365,7 @@ function showFromHistory(item) {
   $("meta-gpu").textContent = "";
   const dl = $("download");
   dl.href = src;
-  dl.download = `inemaimg-${item.id}.${fullCache.has(item.id) ? "png" : "jpg"}`;
+  dl.download = `ARCKHÉimg-${item.id}.${fullCache.has(item.id) ? "png" : "jpg"}`;
   dl.style.display = "inline";
   // Also restore prompt/params into the form so you can tweak & regenerate
   $("prompt").value = item.prompt;
@@ -550,7 +550,7 @@ $("go").onclick = async () => {
     $("meta-gpu").textContent = `VRAM: ${j.gpu_memory_allocated_gb} GB`;
     const dl = $("download");
     dl.href = dataUrl;
-    dl.download = `inemaimg-${Date.now()}.png`;
+    dl.download = `ARCKHÉimg-${Date.now()}.png`;
     dl.style.display = "inline";
     refreshHealth();
 

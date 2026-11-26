@@ -25,7 +25,7 @@ import logging
 
 import torch
 
-log = logging.getLogger("inemaimg.shims")
+log = logging.getLogger("ARCKHÉimg.shims")
 
 _SMALL_ROUTE_THRESHOLD = 1024  # tensors smaller than this go CPU-route as well
 

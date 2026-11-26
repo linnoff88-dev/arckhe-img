@@ -1,18 +1,18 @@
-# Integraçêo timesmkt3 ↔ inemaimg
+# Integraçêo timesmkt3 ↔ ARCKHÉimg
 
-Histórico e estado atual da integraçêo do inemaimg como provider default do
+Histórico e estado atual da integraçêo do ARCKHÉimg como provider default do
 pipeline de imagens do timesmkt3 (Abr/2026).
 
 ## O que foi feito
 
-### 1. Provider Node (`pipeline/generate-image-inemaimg.js` no timesmkt3)
+### 1. Provider Node (`pipeline/generate-image-ARCKHÉimg.js` no timesmkt3)
 
 Provider completo seguindo o mesmo padrêo dos outros (`generate-image-kie.js`,
 `generate-image-pollinations.js`, `generate-image-piramyd.js`).
 
-- Lê as envs: `INEMAIMG_URL`, `INEMAIMG_MODEL`, `INEMAIMG_QUALITY`, `INEMAIMG_TIMEOUT_S`
+- Lê as envs: `ARCKHÉIMG_URL`, `ARCKHÉIMG_MODEL`, `ARCKHÉIMG_QUALITY`, `ARCKHÉIMG_TIMEOUT_S`
 - Expõe `generateImage(outputPath, prompt, model, aspectRatio)` + `DEFAULT_MODEL` + `AVAILABLE_MODELS` + `getHealth()`
-- Tem modo CLI: `node pipeline/generate-image-inemaimg.js <out.png> "<prompt>" [model] [ratio]`
+- Tem modo CLI: `node pipeline/generate-image-ARCKHÉimg.js <out.png> "<prompt>" [model] [ratio]`
 - FAST mode (default): 512² base, step counts mínimos por modelo
 - HIGH mode: 1024² base, step counts dos docs oficiais de cada modelo
 
@@ -27,30 +27,30 @@ Modelos registrados (devem bater com `REGISTRY` em `server.py`):
 
 ### 2. Worker plumbing (timesmkt3)
 
-- `pipeline/worker.js` — `require('./generate-image-inemaimg')` + branch `if (p === 'inemaimg') return inemaimgProvider;` dentro de `getImageProvider()`
-- `pipeline/worker-video-pro.js`, `worker-video.js`, `worker-ad-creative.js` — fallback de modelo agora usa `imageProvider.DEFAULT_MODEL` primeiro, evitando o bug de passar `z-image` pro inemaimg
-- `config/env.js` — novo helper `getDefaultImageModel(provider)` centralizando defaults por provider (inemaimg→flux2-klein, kie→z-image, pollinations→flux, piramyd→flux)
-- `telegram/campaign-utils.js`, `bot.js`, `bot-rerun.js`, `bot-text-pending.js` — tudo usa o helper; config table do bot lista `inemaimg / kie / pollinations / piramyd` como provider e `flux2-klein / qwen-edit-2511 / ernie / flux2-dev / z-image / flux` como modelos
+- `pipeline/worker.js` — `require('./generate-image-ARCKHÉimg')` + branch `if (p === 'ARCKHÉimg') return ARCKHÉimgProvider;` dentro de `getImageProvider()`
+- `pipeline/worker-video-pro.js`, `worker-video.js`, `worker-ad-creative.js` — fallback de modelo agora usa `imageProvider.DEFAULT_MODEL` primeiro, evitando o bug de passar `z-image` pro ARCKHÉimg
+- `config/env.js` — novo helper `getDefaultImageModel(provider)` centralizando defaults por provider (ARCKHÉimg→flux2-klein, kie→z-image, pollinations→flux, piramyd→flux)
+- `telegram/campaign-utils.js`, `bot.js`, `bot-rerun.js`, `bot-text-pending.js` — tudo usa o helper; config table do bot lista `ARCKHÉimg / kie / pollinations / piramyd` como provider e `flux2-klein / qwen-edit-2511 / ernie / flux2-dev / z-image / flux` como modelos
 
 ### 3. `.env` do timesmkt3
 
 ```bash
-IMAGE_PROVIDER=inemaimg
+IMAGE_PROVIDER=ARCKHÉimg
 KIE_DEFAULT_MODEL=z-image
-INEMAIMG_URL=http://localhost:8000
-INEMAIMG_MODEL=flux2-klein
-INEMAIMG_QUALITY=fast
+ARCKHÉIMG_URL=http://localhost:8000
+ARCKHÉIMG_MODEL=flux2-klein
+ARCKHÉIMG_QUALITY=fast
 ```
 
 A troca via bot no meio de uma campanha:
 
 ```
-provider inemaimg          → flux2-klein (pega default do provider)
+provider ARCKHÉimg          → flux2-klein (pega default do provider)
 provider kie               → z-image
 modelo qwen-edit-2511      → sobrescreve modelo da sessêo
 ```
 
-`INEMAIMG_QUALITY` só é lida no require do módulo, entêo pra trocar entre
+`ARCKHÉIMG_QUALITY` só é lida no require do módulo, entêo pra trocar entre
 `fast` / `high` precisa editar `.env` e dar `pm2 restart timesmkt3-worker`.
 Se no futuro quiser trocar por campanha, é só refatorar `FAST` pra ser
 computado dentro de `generateImage()` + aceitar `quality` como parâmetro.
@@ -59,7 +59,7 @@ computado dentro de `generateImage()` + aceitar `quality` como parâmetro.
 
 ### 1. Reference images (imagens de referência)
 
-O server inemaimg **já aceita** imagens de referência no endpoint `/generate`:
+O server ARCKHÉimg **já aceita** imagens de referência no endpoint `/generate`:
 
 ```python
 # server.py GenerateRequest
@@ -73,7 +73,7 @@ Sêo passadas pra `loader_cls.generate(pipe, req, pil_images)`. Modelos
 edit-capable (ex: `qwen-edit-2511`) usam as imagens como entrada; modelos T2I
 puros ignoram.
 
-**Mas o client Node `generate-image-inemaimg.js` nêo manda ainda.** O body atual é:
+**Mas o client Node `generate-image-ARCKHÉimg.js` nêo manda ainda.** O body atual é:
 
 ```js
 const body = {
@@ -122,15 +122,15 @@ mora no payload (`image_reference` no job.data?), (b) se é por cena (scene
 plan define) ou global (campaign define), (c) qual modelo cai quando tem
 referência (auto-switch pra qwen-edit-2511?).
 
-### 2. Autostart do server inemaimg
+### 2. Autostart do server ARCKHÉimg
 
 Hoje o server nêo está no PM2 do timesmkt3 — só o daemon TTS, bot e worker. Se
-o server inemaimg ficar morto, o pipeline inteiro falha quando tenta gerar
+o server ARCKHÉimg ficar morto, o pipeline inteiro falha quando tenta gerar
 imagem via API.
 
 Opções:
-- Adicionar `inemaimg-server` no `ecosystem.config.cjs` do timesmkt3 (mesmo padrêo do tts-daemon)
-- Ou subir separado no PM2 do próprio inemaimg
+- Adicionar `ARCKHÉimg-server` no `ecosystem.config.cjs` do timesmkt3 (mesmo padrêo do tts-daemon)
+- Ou subir separado no PM2 do próprio ARCKHÉimg
 
 O systemd unit `pm2-nmaldaner.service` já está enabled — qualquer process que
 esteja no dump do PM2 volta sozinho no boot.
@@ -146,10 +146,10 @@ enquanto só vale se o server realmente ficar instável.
 
 Nêo-commitado (aguardando validaçêo fim-a-fim):
 
-- `.env` — IMAGE_PROVIDER=inemaimg + envs novas
-- `pipeline/generate-image-inemaimg.js` (novo)
+- `.env` — IMAGE_PROVIDER=ARCKHÉimg + envs novas
+- `pipeline/generate-image-ARCKHÉimg.js` (novo)
 - `pipeline/worker.js` — require + branch em getImageProvider
 - `pipeline/worker-video-pro.js`, `worker-video.js`, `worker-ad-creative.js` — fallback provider-aware
 - `config/env.js` — helper `getDefaultImageModel`
 - `telegram/campaign-utils.js`, `bot.js`, `bot-rerun.js`, `bot-text-pending.js` — usar o helper
-- (separado: `pipeline/worker-video-gatilhos.js` com fix de narraçêo com pausas — nada a ver com inemaimg)
+- (separado: `pipeline/worker-video-gatilhos.js` com fix de narraçêo com pausas — nada a ver com ARCKHÉimg)

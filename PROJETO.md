@@ -169,7 +169,7 @@ O servidor roda num **NVIDIA DGX Spark (GB10 Grace Blackwell Superchip)**:
 
 ### Estrutura do projeto
 ```
-inemaimg/
+ARCKHÉimg/
 ├── MODELOS.md              # documentaçêo dos modelos
 ├── PROJETO.md              # este arquivo
 ├── Dockerfile

@@ -1,4 +1,4 @@
-ï»¿# inemaimg
+ï»¿# ARCKHÉimg
 
 <div align="center">
   <img src="capa/logo.svg" alt="Arckhé AI" height="48" />
@@ -9,14 +9,14 @@
 > Servidor local multi-modelo de **geraêÂ§êÂ£o e ediêÂ§êÂ£o de imagens** com
 > hot-swap entre Qwen-Edit, FLUX.2 e ERNIE, exposto como API HTTP e
 > playground web. Roda em Docker no DGX Spark (GB10), consumido pelo
-> [timesmkt3](https://github.com/inematds/timesmkt3) como drop-in de
+> [timesmkt3](https://github.com/linnoff88-dev/timesmkt3) como drop-in de
 > provider de imagens.
 
 ![status](https://img.shields.io/badge/status-MVP-ff9f43) ![licenêÂ§a](https://img.shields.io/badge/licen%C3%A7a-projeto_interno-lightgrey) ![pytorch](https://img.shields.io/badge/pytorch-2.11%20(NGC%2026.03)-ee4c2c) ![gpu](https://img.shields.io/badge/gpu-Blackwell%20GB10-76b900)
 
 ## Sobre o projeto
 
-O **inemaimg** nasceu de uma necessidade concreta do timesmkt3: têÂ­nhamos
+O **ARCKHÉimg** nasceu de uma necessidade concreta do timesmkt3: têÂ­nhamos
 que gerar centenas de imagens por semana pra campanhas de marketing,
 pagando por chamadas em APIs como Kie.ai, Pollinations e OpenAI ê¢â¬â
 cada uma com licenêÂ§as, preêÂ§os e limites de rate diferentes. Com a
@@ -116,14 +116,14 @@ antes de continuar.
 ### 3. Clonar e entrar no diretêÂ³rio
 
 ```bash
-git clone git@github.com:inematds/inemaimg.git
-cd inemaimg
+git clone git@github.com:linnoff88-dev/ARCKHÉimg.git
+cd ARCKHÉimg
 ```
 
 Estrutura que vocêÂª vai ver:
 
 ```
-inemaimg/
+ARCKHÉimg/
 ê¢âÅê¢ââ¬ê¢ââ¬ server.py                  # FastAPI + registry + asyncio lock
 ê¢âÅê¢ââ¬ê¢ââ¬ loaders/
 ê¢ââ   ê¢âÅê¢ââ¬ê¢ââ¬ _blackwell_shims.py    # workaround de nvrtc pra sm_120
@@ -169,7 +169,7 @@ O que acontece internamente:
 1. **Build da imagem** (~10 min na primeira vez, 2ê¢â¬â3 min nas seguintes).
    A base NGC `26.03-py3` arm64-sbsa tem ~20 GB ê¢â¬â o pull ocupa mais
    tempo que o build em si.
-2. **Prewarm assêÂ­ncrono do Qwen-Edit-2511** (`INEMAIMG_PREWARM=qwen-edit-2511`
+2. **Prewarm assêÂ­ncrono do Qwen-Edit-2511** (`ARCKHÉIMG_PREWARM=qwen-edit-2511`
    no compose). Na primeira subida, baixa **~40 GB de pesos** via
    hf_transfer. Em uma conexêÂ£o têÂ­pica residencial isso leva **~10ê¢â¬â20 min**;
    em fibra empresarial, ~5 min. Os modelos ficam cacheados em
@@ -187,7 +187,7 @@ watch -n 2 'curl -s localhost:8000/health | python3 -m json.tool'
 Estados possêÂ­veis do `prewarm_status`:
 - `running` ê¢â â download ou load em andamento, esperar
 - `ready` ê¢â â primeira geraêÂ§êÂ£o vai rodar na hora
-- `failed` ê¢â â olhar `prewarm_error` no JSON e `docker compose logs inemaimg`
+- `failed` ê¢â â olhar `prewarm_error` no JSON e `docker compose logs ARCKHÉimg`
 
 ### 6. Verificar que estêÂ¡ tudo funcionando
 
@@ -238,9 +238,9 @@ req = urllib.request.Request(
 with urllib.request.urlopen(req, timeout=900) as r:
     j = json.loads(r.read())
     print(f"OK: {j['generation_time_s']}s on {j['model_used']}, vram {j['gpu_memory_allocated_gb']} GB")
-    with open("/tmp/inemaimg_smoke.png", "wb") as f:
+    with open("/tmp/ARCKHÉimg_smoke.png", "wb") as f:
         f.write(base64.b64decode(j["image"]))
-print("saved /tmp/inemaimg_smoke.png")
+print("saved /tmp/ARCKHÉimg_smoke.png")
 PY
 ```
 
@@ -268,14 +268,14 @@ docker compose up -d --build
 docker compose logs -f
 
 # Entrar no container pra debugar
-docker compose exec inemaimg bash
+docker compose exec ARCKHÉimg bash
 ```
 
 Causas comuns de falha no boot:
 
 | Sintoma | Causa provêÂ¡vel | Fix |
 |---|---|---|
-| `prewarm_status: failed` | `INEMAIMG_PREWARM` aponta pra um id fora do registry | conferir `server.py:REGISTRY` e corrigir o compose |
+| `prewarm_status: failed` | `ARCKHÉIMG_PREWARM` aponta pra um id fora do registry | conferir `server.py:REGISTRY` e corrigir o compose |
 | `403 Forbidden` no download | modelo gated sem `HF_TOKEN` | ver seêÂ§êÂ£o [Acesso a modelos gated](#acesso-a-modelos-gated-flux2) |
 | `CUDA out of memory` | outro processo segurou a GPU | `nvidia-smi` ê¢â â matar processo; ou ajustar `USE_CPU_OFFLOAD=True` no loader |
 | `nvrtc: invalid value for --gpu-architecture` | base image sem kernels pra sm_120 | **nêÂ£o deveria acontecer no 26.03**; se acontecer, o shim em `loaders/_blackwell_shims.py` jêÂ¡ cobre o caso conhecido ê¢â¬â abrir issue descrevendo a op que falhou |
@@ -358,7 +358,7 @@ Retorna:
 | `flux2-dev` | T2I premium, 4-bit | FLUX **Non-Commercial** | Usa `diffusers/FLUX.2-dev-bnb-4bit`. Gated. |
 
 > **Aviso de licenêÂ§a:** `flux2-klein` e `flux2-dev` sêÂ£o FLUX Non-Commercial.
-> Se o inemaimg for embutido num produto comercial sem acordo com a BFL,
+> Se o ARCKHÉimg for embutido num produto comercial sem acordo com a BFL,
 > remova-os do `REGISTRY` em `server.py` antes do deploy.
 
 ## Qualidade e inference steps
@@ -386,33 +386,33 @@ produêÂ§êÂ£o comercial  ê¢â â  qwen-edit-2511 ou ernie (lic
 
 ## Consumindo de um cliente Node (timesmkt3)
 
-O inemaimg foi desenhado pra ser consumido como uma API HTTP qualquer. No
+O ARCKHÉimg foi desenhado pra ser consumido como uma API HTTP qualquer. No
 timesmkt3 (`~/projetos/timesmkt3`) ele jêÂ¡ estêÂ¡ wireado como um "provider"
 no mesmo padrêÂ£o dos outros (kie, pollinations, piramyd), com drop-in zero
 nos call-sites da pipeline.
 
 ### Arquivos tocados no timesmkt3
 
-- `pipeline/generate-image-inemaimg.js` ê¢â¬â provider novo. Exporta
+- `pipeline/generate-image-ARCKHÉimg.js` ê¢â¬â provider novo. Exporta
   `generateImage(outputPath, prompt, model, aspectRatio)`, `AVAILABLE_MODELS`,
   `DEFAULT_MODEL`, `BASE_URL` e `getHealth`. Modo CLI incluso.
-- `pipeline/worker.js` ê¢â¬â adicionados o `require('./generate-image-inemaimg')`
-  e a branch `if (p === 'inemaimg') return inemaimgProvider;` dentro de
+- `pipeline/worker.js` ê¢â¬â adicionados o `require('./generate-image-ARCKHÉimg')`
+  e a branch `if (p === 'ARCKHÉimg') return ARCKHÉimgProvider;` dentro de
   `getImageProvider()`.
 
 Qualquer mêÂ³dulo da pipeline que use o dispatcher
 (`worker.js`, `worker-video.js`, `worker-ad-creative.js`, `worker-video-pro.js`)
-passa a falar com o inemaimg automaticamente quando a env abaixo estiver
+passa a falar com o ARCKHÉimg automaticamente quando a env abaixo estiver
 setada ê¢â¬â zero mudanêÂ§a nos call-sites.
 
 ### VariêÂ¡veis de ambiente (no `.env` do timesmkt3)
 
 ```bash
-IMAGE_PROVIDER=inemaimg                   # ativa o dispatcher
-INEMAIMG_URL=http://localhost:8000        # ou http://<ip-do-servidor>:8000
-INEMAIMG_MODEL=flux2-klein                # default; tambêÂ©m: qwen-edit-2511, ernie, flux2-dev
-INEMAIMG_QUALITY=fast                     # fast (padrêÂ£o) | high
-# INEMAIMG_TIMEOUT_S=1800                 # opcional; 30 min cobre cold starts
+IMAGE_PROVIDER=ARCKHÉimg                   # ativa o dispatcher
+ARCKHÉIMG_URL=http://localhost:8000        # ou http://<ip-do-servidor>:8000
+ARCKHÉIMG_MODEL=flux2-klein                # default; tambêÂ©m: qwen-edit-2511, ernie, flux2-dev
+ARCKHÉIMG_QUALITY=fast                     # fast (padrêÂ£o) | high
+# ARCKHÉIMG_TIMEOUT_S=1800                 # opcional; 30 min cobre cold starts
 ```
 
 ### Perfis `fast` vs `high`
@@ -431,34 +431,34 @@ o perfil êÂ© sêÂ³ mudar a env ê¢â¬â nêÂ£o requer rebui
 
 ```bash
 cd ~/projetos/timesmkt3
-node pipeline/generate-image-inemaimg.js /tmp/teste.png "prompt aqui" flux2-klein 1:1
+node pipeline/generate-image-ARCKHÉimg.js /tmp/teste.png "prompt aqui" flux2-klein 1:1
 ```
 
 O CLI bate primeiro no `/health` pra te dar um status (modelo carregado,
 `prewarm_status`, VRAM) e sêÂ³ entêÂ£o dispara `/generate`. Se o `flux2-klein`
 ainda nêÂ£o terminou de baixar, passa `qwen-edit-2511` no lugar ê¢â¬â ele êÂ© o
-modelo prêÂ©-aquecido pelo `INEMAIMG_PREWARM` do `docker-compose.yml`.
+modelo prêÂ©-aquecido pelo `ARCKHÉIMG_PREWARM` do `docker-compose.yml`.
 
 ### Modelos gated
 
 `flux2-klein` e `flux2-dev` sêÂ£o gated no HF. O token tem que estar
-disponêÂ­vel **no container do inemaimg** (nêÂ£o no timesmkt3 ê¢â¬â o timesmkt3 sêÂ³
-fala HTTP com o inemaimg, nêÂ£o baixa pesos). Ver a seêÂ§êÂ£o abaixo sobre
+disponêÂ­vel **no container do ARCKHÉimg** (nêÂ£o no timesmkt3 ê¢â¬â o timesmkt3 sêÂ³
+fala HTTP com o ARCKHÉimg, nêÂ£o baixa pesos). Ver a seêÂ§êÂ£o abaixo sobre
 `HF_TOKEN`.
 
 ### IntegraêÂ§êÂ£o programêÂ¡tica (fora do CLI)
 
 ```js
-const inemaimg = require('./pipeline/generate-image-inemaimg');
+const ARCKHÉimg = require('./pipeline/generate-image-ARCKHÉimg');
 
 // Health check antes de um batch pesado
-const health = await inemaimg.getHealth();
+const health = await ARCKHÉimg.getHealth();
 if (health.prewarm_status !== 'ready') {
   // modelo ainda carregando ê¢â¬â esperar ou cair num fallback
 }
 
 // Uma geraêÂ§êÂ£o
-await inemaimg.generateImage(
+await ARCKHÉimg.generateImage(
   '/path/out.png',
   'a cyberpunk cat in a neon alley',
   'flux2-klein',
@@ -491,7 +491,7 @@ Os modelos FLUX.2 exigem aprovaêÂ§êÂ£o no HuggingFace antes de baixar:
 ## Estrutura do cêÂ³digo
 
 ```
-inemaimg/
+ARCKHÉimg/
 ê¢âÅê¢ââ¬ê¢ââ¬ server.py              # FastAPI + registry + lock serializado
 ê¢âÅê¢ââ¬ê¢ââ¬ loaders/
 ê¢ââ   ê¢âÅê¢ââ¬ê¢ââ¬ __init__.py
@@ -559,16 +559,16 @@ memêÂ³ria unificada ê¢â¬â offload êÂ© contraproducente aqui
 ### "Unexpected token 'I'" no UI
 Significa que o backend devolveu um HTML "Internal Server Error" em vez
 de JSON ê¢â¬â alguma exception escapou dos handlers. Ver `docker compose logs
-inemaimg` pra a traceback real.
+ARCKHÉimg` pra a traceback real.
 
 ### "model X is gated on HuggingFace"
 Falta `HF_TOKEN` no ambiente ou o usuêÂ¡rio do token nêÂ£o tem acesso ao repo.
 Ver seêÂ§êÂ£o *Acesso a modelos gated* acima.
 
 ### `prewarm_status: "failed"`
-Olhar `prewarm_error` no `/health` e `docker compose logs inemaimg`.
+Olhar `prewarm_error` no `/health` e `docker compose logs ARCKHÉimg`.
 Causas comuns: sem espaêÂ§o em disco pro cache HF, sem token pra um modelo
-gated, `INEMAIMG_PREWARM` apontando pra um id fora do registry.
+gated, `ARCKHÉIMG_PREWARM` apontando pra um id fora do registry.
 
 ### GeraêÂ§êÂ£o trava e GPU fica em 96% sem retornar
 Aconteceu no NGC 25.03. O fix foi bumpar a base image ê¢â¬â se reaparecer no

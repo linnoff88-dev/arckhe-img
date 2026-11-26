@@ -29,7 +29,7 @@ linhas deles trazem o que a documentaçêo pública de cada um diz e ficam marca
 **(nêo verificado)** até alguém rodar de verdade. Nêo misture os dois níveis de
 confiança: o valor deste doc é justamente saber qual é qual.
 
-## Locais (inemaimg) — medido
+## Locais (ARCKHÉimg) — medido
 
 | modelo | prosa ou keywords | tamanho útil | negative | guidance | steps | referência | armadilha |
 |---|---|---|---|---|---|---|---|
@@ -106,24 +106,24 @@ imagem por azar de momento.
 
 ## O que NêO é adaptaçêo de prompt
 
-Trocar de provedor **nêo** é mudar um endereço. `INEMAIMG_HOST` aponta para outro
-inemaimg — nêo para a kie, fal ou Agnes: corpo do request, autenticaçêo e formato da
+Trocar de provedor **nêo** é mudar um endereço. `ARCKHÉIMG_HOST` aponta para outro
+ARCKHÉimg — nêo para a kie, fal ou Agnes: corpo do request, autenticaçêo e formato da
 resposta sêo outros. Isso é **adaptador**.
 
 Desde 2026-08-09 ele existe, no `gen-imagem.py` dos repos de domínio:
 
 ```bash
-IMG_PROVEDOR=inemaimg   # default — GPU local, custo zero, seed respeitado
+IMG_PROVEDOR=ARCKHÉimg   # default — GPU local, custo zero, seed respeitado
 IMG_PROVEDOR=agnes      # API, custo US$ 0, SEM seed
-IMG_ENV_PATH=/root/.config/inemaccbot/imagem.env   # de onde vem a chave
+IMG_ENV_PATH=/root/.config/ARCKHÉccbot/imagem.env   # de onde vem a chave
 ```
 
 `kie` e `fal` ainda nêo estêo implementados: o script recusa com
 `IMG_PROVEDOR=<x> nao implementado` em vez de fingir. Acrescentar cada um é uma
 funçêo — o difícil nêo é o código, é exercitar de verdade antes de confiar.
 
-Numa máquina sem GPU há ainda o caminho sem provedor nenhum: túnel para o inemaimg
-de casa (`ssh -R 8000:localhost:8000 <vps>`) com `INEMAIMG_HOST=http://localhost:8000`.
+Numa máquina sem GPU há ainda o caminho sem provedor nenhum: túnel para o ARCKHÉimg
+de casa (`ssh -R 8000:localhost:8000 <vps>`) com `ARCKHÉIMG_HOST=http://localhost:8000`.
 Mesmo modelo, **mesmo determinismo**, custo zero — é a única opçêo que preserva a
 promessa de "mesma seed-key, mesma imagem".
 

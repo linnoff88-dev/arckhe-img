@@ -1,4 +1,4 @@
-"""Per-model loaders for the inemaimg registry.
+"""Per-model loaders for the ARCKHÉimg registry.
 
 Each loader exposes two classmethods:
 

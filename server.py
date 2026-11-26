@@ -1,4 +1,4 @@
-"""inemaimg — multi-model image server for timesmkt3.
+"""ARCKHÉimg — multi-model image server for timesmkt3.
 
 FastAPI gateway with a hot-swap model registry. Starts with a single model
 (qwen-edit-2511) and is designed to grow into ERNIE + FLUX.2 once the MVP is
@@ -22,7 +22,7 @@ from typing import Any
 # Configure logging before any loader import so side-effect log lines
 # (e.g. the Blackwell shim notice) are visible.
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-log = logging.getLogger("inemaimg")
+log = logging.getLogger("ARCKHÉimg")
 
 import torch  # noqa: E402
 from fastapi import FastAPI, HTTPException  # noqa: E402
@@ -113,11 +113,11 @@ async def _run_prewarm(model_id: str) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     state.lock = asyncio.Lock()
-    prewarm = os.environ.get("INEMAIMG_PREWARM", "").strip()
+    prewarm = os.environ.get("ARCKHÉIMG_PREWARM", "").strip()
     prewarm_task: asyncio.Task | None = None
     if prewarm:
         if prewarm not in REGISTRY:
-            log.warning("INEMAIMG_PREWARM=%s not in registry, skipping prewarm", prewarm)
+            log.warning("ARCKHÉIMG_PREWARM=%s not in registry, skipping prewarm", prewarm)
         else:
             # Fire-and-forget: lifespan yields immediately so /health is live
             # while the download + GPU copy happen in the background. Callers
@@ -129,7 +129,7 @@ async def lifespan(app: FastAPI):
     _unload()
 
 
-app = FastAPI(title="inemaimg", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="ARCKHÉimg", version="0.1.0", lifespan=lifespan)
 
 # Static playground UI at /
 _WEB_INDEX = os.path.join(os.path.dirname(__file__), "web", "index.html")

@@ -175,7 +175,7 @@ image = pipe(
 ).images[0]
 ```
 
-### Via API do inemaimg
+### Via API do ARCKHÉimg
 
 ```bash
 curl -X POST http://localhost:8000/generate \
