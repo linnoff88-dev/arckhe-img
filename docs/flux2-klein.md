@@ -1,18 +1,18 @@
 # FLUX.2-klein-9B — Guia de uso e prompting
 
-> Referência prática baseada na documentação oficial da
+> Referência prática baseada na documentaçêo oficial da
 > [Black Forest Labs](https://docs.bfl.ml/guides/prompting_guide_flux2_klein),
 > no [model card do HuggingFace](https://huggingface.co/black-forest-labs/FLUX.2-klein-9B)
 > e na [API do Diffusers](https://huggingface.co/docs/diffusers/api/pipelines/flux2).
-> Última atualização: 2026-04-15.
+> Última atualizaçêo: 2026-04-15.
 
-## Visão geral
+## Visêo geral
 
 | Detalhe | Valor |
 |---|---|
 | Parâmetros | 9B (transformer) + Qwen3 8B (text encoder) |
 | Tipo | Rectified-flow transformer, step-distilled |
-| Steps recomendado | **4** (sweet-spot da destilação) |
+| Steps recomendado | **4** (sweet-spot da destilaçêo) |
 | Licença | FLUX Non-Commercial (uso comercial exige acordo com BFL) |
 | VRAM | ~29 GB nativos; ~35 GB+ com text encoder |
 | Resoluções | 128–2048 px em incrementos de **16 px** |
@@ -24,14 +24,14 @@
 
 ### Regra de ouro
 
-**Escreva prosa, não keywords.** O modelo foi treinado com captions
+**Escreva prosa, nêo keywords.** O modelo foi treinado com captions
 descritivas. A BFL diz textualmente:
 
 > "Describe like a novelist, not a search engine."
 
 ### Estrutura recomendada
 
-**Sujeito → Cenário → Detalhes → Iluminação → Atmosfera**
+**Sujeito → Cenário → Detalhes → Iluminaçêo → Atmosfera**
 
 Exemplo:
 
@@ -43,44 +43,44 @@ Exemplo:
 
 | Tipo | Palavras | Quando usar |
 |---|---|---|
-| Curto | 10–30 | exploração rápida de conceitos |
-| Médio | 30–80 | maioria dos casos de produção |
+| Curto | 10–30 | exploraçêo rápida de conceitos |
+| Médio | 30–80 | maioria dos casos de produçêo |
 | Longo | 80–300 | editorial complexo, produto detalhado |
 
-**Não exceda ~300 palavras** — prompts muito longos geram conflitos
+**Nêo exceda ~300 palavras** — prompts muito longos geram conflitos
 internos entre as instruções.
 
-### Iluminação — o fator de maior impacto
+### Iluminaçêo — o fator de maior impacto
 
 Seja específico sobre:
 - **Tipo de fonte:** luz natural, ring light, neon, velas
 - **Qualidade:** suave, dura, difusa, contrastada
-- **Direção:** lateral, de cima, contraluz, 45 graus
+- **Direçêo:** lateral, de cima, contraluz, 45 graus
 - **Temperatura de cor:** quente (3000K), neutra (5500K), fria (7000K)
-- **Interação com superfícies:** reflexos especulares, sombras projetadas
+- **Interaçêo com superfícies:** reflexos especulares, sombras projetadas
 
 Exemplo bom: *"warm golden-hour sidelight from the left, long shadows
 on concrete, highlights catching the chrome bumper"*
 
 Exemplo ruim: *"good lighting"*
 
-### O que NÃO funciona
+### O que NêO funciona
 
 | Prática | Por quê |
 |---|---|
-| `masterpiece, 8k, ultra detailed, best quality` | quality boosters são ignorados — o modelo não foi treinado com eles |
+| `masterpiece, 8k, ultra detailed, best quality` | quality boosters sêo ignorados — o modelo nêo foi treinado com eles |
 | Keywords empilhadas com vírgula estilo SDXL | degrada a aderência ao prompt; o encoder espera prosa |
-| `guidance_scale > 1.0` | **ignorado silenciosamente** pelo checkpoint distilado — não faz nada |
-| `negative_prompt` | FLUX.2 **não suporta** negative prompt na arquitetura do pipeline |
+| `guidance_scale > 1.0` | **ignorado silenciosamente** pelo checkpoint distilado — nêo faz nada |
+| `negative_prompt` | FLUX.2 **nêo suporta** negative prompt na arquitetura do pipeline |
 | Prompts > 300 palavras | gera conflito interno entre as instruções |
-| Renderizar texto legível na imagem | limitação conhecida — texto sai distorcido frequentemente |
-| `num_inference_steps > 4` | o checkpoint é **step-distilled pra 4** — aumentar steps não melhora e pode **piorar** (a imagem diverge, surgem artefatos). 4 não é um "mínimo", é o ponto ótimo. |
+| Renderizar texto legível na imagem | limitaçêo conhecida — texto sai distorcido frequentemente |
+| `num_inference_steps > 4` | o checkpoint é **step-distilled pra 4** — aumentar steps nêo melhora e pode **piorar** (a imagem diverge, surgem artefatos). 4 nêo é um "mínimo", é o ponto ótimo. |
 
 ### Caption upsampling
 
 O pipeline suporta `caption_upsample_temperature=0.15` que melhora
 prompts curtos automaticamente via o text encoder. Nosso loader já
-envia esse parâmetro por padrão. Prompts longos e detalhados não são
+envia esse parâmetro por padrêo. Prompts longos e detalhados nêo sêo
 afetados.
 
 ## Parâmetros do pipeline
@@ -97,7 +97,7 @@ afetados.
 
 ### Resoluções testadas
 
-| Ratio | Resolução | Notas |
+| Ratio | Resoluçêo | Notas |
 |---|---|---|
 | 1:1 | 1024 × 1024 | baseline, melhor qualidade geral |
 | 16:9 | 1536 × 864 | paisagem widescreen |
@@ -124,10 +124,10 @@ O modelo unifica T2I, single-reference e multi-reference numa mesma
 arquitetura — a presença ou ausência de `image=` determina o modo.
 
 **Limitações do pipeline aberto:**
-- Edição avançada (masking, role por imagem, inpainting por prompt) só
-  está disponível na API hospedada da BFL, não no checkpoint aberto.
+- Ediçêo avançada (masking, role por imagem, inpainting por prompt) só
+  está disponível na API hospedada da BFL, nêo no checkpoint aberto.
 - O pipeline aberto faz reference conditioning — a imagem influencia a
-  geração, mas você não controla *como* ela influencia (não dá pra dizer
+  geraçêo, mas você nêo controla *como* ela influencia (nêo dá pra dizer
   "use esta imagem como fundo e esta como personagem").
 
 ## Código de exemplo
@@ -157,7 +157,7 @@ image = pipe(
 ).images[0]
 ```
 
-### Edição com referência
+### Ediçêo com referência
 
 ```python
 from PIL import Image

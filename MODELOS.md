@@ -1,17 +1,17 @@
-# Modelos de Imagem — O Que É Cada Um e Comparação
+# Modelos de Imagem — O Que É Cada Um e Comparaçêo
 
 Referência dos modelos avaliados para o projeto timesmkt3. Documento vivo — atualizar conforme novos modelos forem testados.
 
 ---
 
-## Visão Geral Rápida
+## Visêo Geral Rápida
 
 | Modelo | Tipo | Parâmetros | Tarefa | VRAM (prático) | Licença |
 |---|---|---|---|---|---|
 | ERNIE-Image | DiT | 8B | Text-to-image | 24 GB | Aberta |
-| Qwen-Image-Edit-2511 | DiT | ~20B | Edição + multi-imagem | 24 GB (com offload) | Apache 2.0 |
-| FLUX.2-klein-9B | Rectified Flow | 9B | T2I + edição, 4 steps | 24 GB (com offload) | FLUX Non-Commercial |
-| FLUX.2-dev | Rectified Flow | 32B | T2I + edição premium | 24 GB (4-bit) | FLUX Non-Commercial |
+| Qwen-Image-Edit-2511 | DiT | ~20B | Ediçêo + multi-imagem | 24 GB (com offload) | Apache 2.0 |
+| FLUX.2-klein-9B | Rectified Flow | 9B | T2I + ediçêo, 4 steps | 24 GB (com offload) | FLUX Non-Commercial |
+| FLUX.2-dev | Rectified Flow | 32B | T2I + ediçêo premium | 24 GB (4-bit) | FLUX Non-Commercial |
 | FLUX.2-small-decoder | VAE Decoder | ~28M | Acelera qualquer FLUX.2 | — | Apache 2.0 |
 
 ---
@@ -23,17 +23,17 @@ Referência dos modelos avaliados para o projeto timesmkt3. Documento vivo — a
 **Tarefas suportadas:**
 - Text-to-image
 
-**NÃO suporta:**
+**NêO suporta:**
 - Image-to-image
 - Referência de imagem
 - ControlNet
-- Edição
+- Ediçêo
 
-**Configuração recomendada:**
+**Configuraçêo recomendada:**
 - dtype: `torch.bfloat16`
 - Resoluções: 1024x1024, 848x1264, 768x1376, 896x1200 (e inversas)
 - `guidance_scale`: 4.0
-- `num_inference_steps`: 50 (padrão) ou 8 (variante Turbo)
+- `num_inference_steps`: 50 (padrêo) ou 8 (variante Turbo)
 
 **Código base:**
 ```python
@@ -53,23 +53,23 @@ image = pipe(
 ).images[0]
 ```
 
-**Quando usar:** geração criativa de imagens a partir de prompt puro, quando não há referência visual envolvida. Modelo compacto, roda confortavelmente em GPU consumer.
+**Quando usar:** geraçêo criativa de imagens a partir de prompt puro, quando nêo há referência visual envolvida. Modelo compacto, roda confortavelmente em GPU consumer.
 
 ---
 
 ## 2. Qwen-Image-Edit-2511 (Qwen/Qwen-Image-Edit-2511)
 
-**O que é:** Modelo de edição baseado em Qwen-Image (~20B parâmetros). Aceita 1 a 3 imagens de referência e prompt textual. Sucessor direto do 2509.
+**O que é:** Modelo de ediçêo baseado em Qwen-Image (~20B parâmetros). Aceita 1 a 3 imagens de referência e prompt textual. Sucessor direto do 2509.
 
 **Tarefas suportadas:**
 - Image-to-image editing
 - Multi-image editing (pessoa + cenário, pessoa + produto, etc.)
 - ControlNet nativo (pose, depth, canny, sketch)
-- Edição de texto na imagem (fonte, cor, material)
-- Preservação de identidade
-- Restauração de fotos antigas
+- Ediçêo de texto na imagem (fonte, cor, material)
+- Preservaçêo de identidade
+- Restauraçêo de fotos antigas
 
-**Configuração recomendada:**
+**Configuraçêo recomendada:**
 - dtype: `torch.bfloat16`
 - `true_cfg_scale`: 4.0
 - `guidance_scale`: 1.0
@@ -100,26 +100,26 @@ output = pipe(
 
 **LoRAs compatíveis relevantes:**
 - **Multiple-Angles-LoRA** (AdversaLLC) — 96 ângulos de câmera para produtos. Apache 2.0.
-- **BFS Best Face Swap** (Alissonerdx) — face/head swap com preservação de iluminação. MIT.
+- **BFS Best Face Swap** (Alissonerdx) — face/head swap com preservaçêo de iluminaçêo. MIT.
 
-**Quando usar:** qualquer tarefa que envolva imagem de referência — inserir pessoa em cenário, mostrar produto em contexto, variações de ângulo, troca de rosto, edição instruída por texto.
+**Quando usar:** qualquer tarefa que envolva imagem de referência — inserir pessoa em cenário, mostrar produto em contexto, variações de ângulo, troca de rosto, ediçêo instruída por texto.
 
 ---
 
 ## 3. FLUX.2-klein-9B (black-forest-labs/FLUX.2-klein-9B)
 
-**O que é:** Rectified flow transformer de 9B parâmetros da Black Forest Labs. Step-distilled: gera imagens de alta qualidade em apenas **4 passos de inferência**. Arquitetura unificada (text-to-image + edição no mesmo modelo).
+**O que é:** Rectified flow transformer de 9B parâmetros da Black Forest Labs. Step-distilled: gera imagens de alta qualidade em apenas **4 passos de inferência**. Arquitetura unificada (text-to-image + ediçêo no mesmo modelo).
 
 **Tarefas suportadas:**
 - Text-to-image
 - Image-to-image editing
 - Single e multi-reference editing
 
-**Configuração recomendada:**
+**Configuraçêo recomendada:**
 - dtype: `torch.bfloat16`
 - `guidance_scale`: 1.0 (fixo, guidance incorporado no treinamento)
 - `num_inference_steps`: 4
-- Resolução: 1024x1024
+- Resoluçêo: 1024x1024
 - Tempo por imagem: **sub-segundo em RTX 4090**
 
 **Código base:**
@@ -142,7 +142,7 @@ image = pipe(
 
 **Quando usar:** quando velocidade importa — previews em tempo real, muitas variações, feedback imediato ao usuário. Throughput ~37x maior que Qwen-Edit.
 
-**Atenção:** licença **non-commercial**. Inviável para produto comercial sem acordo separado com BFL.
+**Atençêo:** licença **non-commercial**. Inviável para produto comercial sem acordo separado com BFL.
 
 ---
 
@@ -155,8 +155,8 @@ image = pipe(
 - Image-to-image
 - Single e multi-reference editing
 
-**Configuração recomendada:**
-- Versão quantizada para consumer: `diffusers/FLUX.2-dev-bnb-4bit`
+**Configuraçêo recomendada:**
+- Versêo quantizada para consumer: `diffusers/FLUX.2-dev-bnb-4bit`
 - dtype: `torch.bfloat16`
 - `num_inference_steps`: 28–50
 - `guidance_scale`: 4.0
@@ -180,18 +180,18 @@ image = pipe(
 ).images[0]
 ```
 
-**Quando usar:** hero images, campanhas principais, artes finais onde qualidade supera tempo. Não usar para geração em massa.
+**Quando usar:** hero images, campanhas principais, artes finais onde qualidade supera tempo. Nêo usar para geraçêo em massa.
 
-**Atenção:** licença **non-commercial**, igual ao klein.
+**Atençêo:** licença **non-commercial**, igual ao klein.
 
 ---
 
 ## 5. FLUX.2-small-decoder (black-forest-labs/FLUX.2-small-decoder)
 
-**O que é:** Não é um modelo gerador. É um **VAE decoder distilado** (~28M params) que substitui o decoder padrão de qualquer FLUX.2. **Apache 2.0.**
+**O que é:** Nêo é um modelo gerador. É um **VAE decoder distilado** (~28M params) que substitui o decoder padrêo de qualquer FLUX.2. **Apache 2.0.**
 
 **Ganhos:**
-- ~1.4x mais rápido na decodificação
+- ~1.4x mais rápido na decodificaçêo
 - ~1.4x menos VRAM no momento de decode
 - Perda de qualidade imperceptível
 - Compatível com FLUX.2-klein (4B e 9B) e FLUX.2-dev
@@ -240,9 +240,9 @@ pipe = Flux2KleinPipeline.from_pretrained(
 | Velocidade | 20-40s | <1s |
 | VRAM | 40 GB nativo | 29 GB nativo |
 | Referência de imagem | Sim (até 3) | Sim |
-| ControlNet | Nativo | Via extensão |
+| ControlNet | Nativo | Via extensêo |
 | Licença | Apache 2.0 | Non-commercial |
-| Comercial OK | Sim | Não |
+| Comercial OK | Sim | Nêo |
 
 ### FLUX.2-dev vs FLUX.2-klein-9B
 
@@ -257,7 +257,7 @@ pipe = Flux2KleinPipeline.from_pretrained(
 
 ---
 
-## Matriz de Decisão
+## Matriz de Decisêo
 
 | Caso de uso | Modelo recomendado |
 |---|---|
@@ -265,7 +265,7 @@ pipe = Flux2KleinPipeline.from_pretrained(
 | Pessoa + cenário, preservando identidade | Qwen-Image-Edit-2511 |
 | Produto em múltiplos ângulos | Qwen-Edit-2511 + Multiple-Angles-LoRA |
 | Troca de rosto | Qwen-Edit-2511 + BFS LoRA |
-| Preview rápido durante iteração | FLUX.2-klein-9B |
+| Preview rápido durante iteraçêo | FLUX.2-klein-9B |
 | Render final de campanha premium | FLUX.2-dev |
 | Gerar 1000+ imagens/hora | FLUX.2-klein-9B |
 | Produto comercial (SaaS pago) | Qwen-Edit-2511 + ERNIE (licenças abertas) |
