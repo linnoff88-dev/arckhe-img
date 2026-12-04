@@ -147,7 +147,7 @@
   <div class="grid">
     <!-- Left column: controls -->
     <div class="card">
-      <h2>Requisiçêo</h2>
+      <h2>Requisição</h2>
       <div class="stack">
         <div>
           <label for="model">Modelo</label>
@@ -157,11 +157,11 @@
 
         <div>
           <label for="prompt">Prompt</label>
-          <textarea id="prompt" placeholder="descreva a imagem ou a ediçêo desejada…"></textarea>
+          <textarea id="prompt" placeholder="descreva a imagem ou a edição desejada…"></textarea>
         </div>
 
         <div>
-          <label>Imagens de referência (opcional — modelos de ediçêo)</label>
+          <label>Imagens de referência (opcional — modelos de edição)</label>
           <div id="drop" class="drop">clique ou arraste imagens aqui</div>
           <input id="file" type="file" accept="image/*" multiple hidden />
           <div id="thumbs" class="thumbs"></div>
@@ -212,7 +212,7 @@
     <!-- Right column: result -->
     <div class="card">
       <h2>Resultado</h2>
-      <div id="result" class="result empty">nenhuma geraçêo ainda</div>
+      <div id="result" class="result empty">nenhuma geração ainda</div>
       <div class="meta">
         <span id="meta-model"></span>
         <span id="meta-time"></span>
@@ -239,7 +239,7 @@ const state = { images: [] }; // {name, b64, dataUrl}
 const MODEL_DEFAULTS = {
   "qwen-edit-2511": {
     steps: 40, cfg: 4.0, width: 1024, height: 1024,
-    hint: "ediçêo multi-imagem · 40 steps padrêo · <b>pesado</b> (~3–4 min / 1024²)",
+    hint: "edição multi-imagem · 40 steps padrão · <b>pesado</b> (~3–4 min / 1024²)",
   },
   "ernie": {
     steps: 50, cfg: 4.0, width: 1024, height: 1024,
@@ -251,7 +251,7 @@ const MODEL_DEFAULTS = {
   },
   "flux2-dev": {
     steps: 28, cfg: 4.0, width: 1024, height: 1024,
-    hint: "premium 4-bit · 28 steps padrêo · non-commercial",
+    hint: "premium 4-bit · 28 steps padrão · non-commercial",
   },
 };
 
@@ -315,7 +315,7 @@ function renderHistory() {
   const h = loadHistory();
   const wrap = $("history");
   if (!h.length) {
-    wrap.innerHTML = '<div class="history-empty">nenhuma geraçêo ainda — faça uma pra começar o histórico</div>';
+    wrap.innerHTML = '<div class="history-empty">nenhuma geração ainda — faça uma pra começar o histórico</div>';
     return;
   }
   wrap.innerHTML = "";
@@ -358,7 +358,7 @@ function escapeHtml(s) {
 function showFromHistory(item) {
   const result = $("result");
   const src = fullCache.get(item.id) || item.thumb;
-  const note = fullCache.has(item.id) ? "" : " (sessêo anterior — thumb)";
+  const note = fullCache.has(item.id) ? "" : " (sessão anterior — thumb)";
   result.className = "result";
   result.innerHTML = `<img src="${src}" alt="resultado" />`;
   $("meta-model").textContent = `modelo: ${item.model}${note}`;
@@ -431,7 +431,7 @@ async function refreshHealth() {
     } else if (!j.cuda_available) {
       // VERMELHO — sem GPU
       dot.className = "dot err";
-      status.textContent = "erro — GPU nêo detectada";
+      status.textContent = "erro — GPU não detectada";
     } else {
       // AZUL — ocioso, sem modelo carregado, sem problema
       dot.className = "dot idle";

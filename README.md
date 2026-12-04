@@ -1,11 +1,11 @@
-[![arckhe-inemaimg — ARCKHÉ AI](capa/capa.png)](https://linnoff88-dev.github.io/arckhe-inemaimg/)
+[![arckhe-img — ARCKHÉ AI](capa/capa.png)](https://linnoff88-dev.github.io/arckhe-img/)
 
 # arckheimg
 
 > Servidor local multi-modelo de **geração e edição de imagens** com
 > hot-swap entre Qwen-Edit, FLUX.2 e ERNIE, exposto como API HTTP e
 > playground web. Roda em Docker no DGX Spark (GB10), consumido pelo
-> [timesmkt3](https://github.com/linnoff88-dev/timesmkt3) como drop-in de
+> [timesmkt3](https://github.com/linnoff88-dev/arckhe-timesmkt3) como drop-in de
 > provider de imagens.
 
 ![status](https://img.shields.io/badge/status-MVP-ff9f43) ![licença](https://img.shields.io/badge/licen%C3%A7a-projeto_interno-lightgrey) ![pytorch](https://img.shields.io/badge/pytorch-2.11%20(NGC%2026.03)-ee4c2c) ![gpu](https://img.shields.io/badge/gpu-Blackwell%20GB10-76b900)

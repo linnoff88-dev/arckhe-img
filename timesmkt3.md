@@ -1,13 +1,13 @@
-# Integraçêo timesmkt3 ↔ ARCKHÉimg
+# Integração timesmkt3 ↔ ARCKHÉimg
 
-Histórico e estado atual da integraçêo do ARCKHÉimg como provider default do
+Histórico e estado atual da integração do ARCKHÉimg como provider default do
 pipeline de imagens do timesmkt3 (Abr/2026).
 
 ## O que foi feito
 
 ### 1. Provider Node (`pipeline/generate-image-ARCKHÉimg.js` no timesmkt3)
 
-Provider completo seguindo o mesmo padrêo dos outros (`generate-image-kie.js`,
+Provider completo seguindo o mesmo padrão dos outros (`generate-image-kie.js`,
 `generate-image-pollinations.js`, `generate-image-piramyd.js`).
 
 - Lê as envs: `ARCKHÉIMG_URL`, `ARCKHÉIMG_MODEL`, `ARCKHÉIMG_QUALITY`, `ARCKHÉIMG_TIMEOUT_S`
@@ -47,10 +47,10 @@ A troca via bot no meio de uma campanha:
 ```
 provider ARCKHÉimg          → flux2-klein (pega default do provider)
 provider kie               → z-image
-modelo qwen-edit-2511      → sobrescreve modelo da sessêo
+modelo qwen-edit-2511      → sobrescreve modelo da sessão
 ```
 
-`ARCKHÉIMG_QUALITY` só é lida no require do módulo, entêo pra trocar entre
+`ARCKHÉIMG_QUALITY` só é lida no require do módulo, então pra trocar entre
 `fast` / `high` precisa editar `.env` e dar `pm2 restart timesmkt3-worker`.
 Se no futuro quiser trocar por campanha, é só refatorar `FAST` pra ser
 computado dentro de `generateImage()` + aceitar `quality` como parâmetro.
@@ -69,11 +69,11 @@ images: list[str] | None = Field(
 )
 ```
 
-Sêo passadas pra `loader_cls.generate(pipe, req, pil_images)`. Modelos
+São passadas pra `loader_cls.generate(pipe, req, pil_images)`. Modelos
 edit-capable (ex: `qwen-edit-2511`) usam as imagens como entrada; modelos T2I
 puros ignoram.
 
-**Mas o client Node `generate-image-ARCKHÉimg.js` nêo manda ainda.** O body atual é:
+**Mas o client Node `generate-image-ARCKHÉimg.js` não manda ainda.** O body atual é:
 
 ```js
 const body = {
@@ -124,12 +124,12 @@ referência (auto-switch pra qwen-edit-2511?).
 
 ### 2. Autostart do server ARCKHÉimg
 
-Hoje o server nêo está no PM2 do timesmkt3 — só o daemon TTS, bot e worker. Se
+Hoje o server não está no PM2 do timesmkt3 — só o daemon TTS, bot e worker. Se
 o server ARCKHÉimg ficar morto, o pipeline inteiro falha quando tenta gerar
 imagem via API.
 
 Opções:
-- Adicionar `ARCKHÉimg-server` no `ecosystem.config.cjs` do timesmkt3 (mesmo padrêo do tts-daemon)
+- Adicionar `ARCKHÉimg-server` no `ecosystem.config.cjs` do timesmkt3 (mesmo padrão do tts-daemon)
 - Ou subir separado no PM2 do próprio ARCKHÉimg
 
 O systemd unit `pm2-nmaldaner.service` já está enabled — qualquer process que
@@ -137,14 +137,14 @@ esteja no dump do PM2 volta sozinho no boot.
 
 ### 3. Fallback quando server fora
 
-Hoje o worker nêo tem fallback — se `http://localhost:8000` nêo responder, a
-geraçêo falha e o stage 2 aborta. Pra robustez produçêo, `getImageProvider`
+Hoje o worker não tem fallback — se `http://localhost:8000` não responder, a
+geração falha e o stage 2 aborta. Pra robustez produção, `getImageProvider`
 podia detectar server fora e cair pra `pollinations` ou `kie`. Mas por
 enquanto só vale se o server realmente ficar instável.
 
 ## Git status no timesmkt3 (Abr/2026)
 
-Nêo-commitado (aguardando validaçêo fim-a-fim):
+Não-commitado (aguardando validação fim-a-fim):
 
 - `.env` — IMAGE_PROVIDER=ARCKHÉimg + envs novas
 - `pipeline/generate-image-ARCKHÉimg.js` (novo)
@@ -152,4 +152,4 @@ Nêo-commitado (aguardando validaçêo fim-a-fim):
 - `pipeline/worker-video-pro.js`, `worker-video.js`, `worker-ad-creative.js` — fallback provider-aware
 - `config/env.js` — helper `getDefaultImageModel`
 - `telegram/campaign-utils.js`, `bot.js`, `bot-rerun.js`, `bot-text-pending.js` — usar o helper
-- (separado: `pipeline/worker-video-gatilhos.js` com fix de narraçêo com pausas — nada a ver com ARCKHÉimg)
+- (separado: `pipeline/worker-video-gatilhos.js` com fix de narração com pausas — nada a ver com ARCKHÉimg)
