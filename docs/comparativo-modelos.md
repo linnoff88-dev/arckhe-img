@@ -19,7 +19,7 @@
 ### flux2-dev — qualidade máxima
 
 - Melhor renderização de materiais (metal, vidro, tecido)
-- Composição mais cARCKHÉtográfica
+- Composição mais cinematográfica
 - Detalhes finos (texturas de pele, reflexos, micro-detalhes)
 - **Quando usar:** hero images, peças finais de campanha, quando qualidade > tudo
 
@@ -105,7 +105,7 @@ O checkpoint é **step-distilled pra exatamente 4 steps**. Não é um
 | Aspecto | flux2-dev | qwen-edit | flux2-klein | ernie |
 |---|---|---|---|---|
 | Detalhe fino | excelente | bom (foco em fidelidade) | bom | mediano |
-| Composição | cARCKHÉtográfica | guiada pela referência | boa | genérica |
+| Composição | cinematográfica | guiada pela referência | boa | genérica |
 | Materiais | fotorrealista | bom | bom | ok |
 | Texto na imagem | ruim | ruim | ruim | ruim |
 | Coerência de cena | alta | muito alta (com ref) | alta | média |
