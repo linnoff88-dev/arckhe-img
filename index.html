@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>inemaimg — ARCKHÉ AI</title>
+<link rel="icon" href="https://linnoff88-dev.github.io/arckhe-img/capa/favicon.ico" type="image/x-icon">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Sora,'Segoe UI',system-ui,sans-serif;background:#0a0a14;color:#e8e6e0;min-height:100vh;line-height:1.6}
+.hero{background:radial-gradient(ellipse at 30% 20%,#1a1a2e 0%,#0a0a14 70%);padding:3rem 1.5rem;text-align:center;border-bottom:1px solid #26263a}
+.hero h1{font-size:2.3rem;background:linear-gradient(135deg,#6C67BD,#697B93);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{color:#AA85B1;margin:1rem auto;max-width:700px}
+.nav{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;padding:1rem}
+.nav a{color:#697B93;text-decoration:none;padding:.5rem 1rem;border:1px solid #26263a;border-radius:8px}
+.nav a:hover{border-color:#6C67BD;color:#6C67BD}
+.wrap{max-width:860px;margin:0 auto;padding:2rem 1.5rem}
+.wrap h2{color:#6C67BD;font-size:1.3rem;margin:1.8rem 0 .8rem;border-bottom:1px solid #26263a;padding-bottom:.4rem}
+.wrap h3{color:#AA85B1;font-size:1.05rem;margin:1rem 0 .5rem}
+.wrap p{margin:.8rem 0}
+.wrap strong{color:#AA85B1}
+.wrap a{color:#697B93}
+.wrap ul,.wrap ol{margin:.8rem 0 .8rem 1.3rem}
+.wrap li{margin:.4rem 0}
+pre{background:#14141f;border:1px solid #26263a;border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0;font-size:.85rem;color:#d8b4fe}
+code{background:#1a1a2e;padding:.1rem .3rem;border-radius:4px;color:#AA85B1;font-size:.9em}
+table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.88rem}
+th{background:#14141f;color:#6C67BD;text-align:left;padding:.6rem;border:1px solid #26263a}
+td{padding:.6rem;border:1px solid #26263a;color:#c7c2d0}
+img{max-width:100%;height:auto;border-radius:8px;margin:1rem 0}
+.rodape{text-align:center;padding:2rem;color:#6b6880;font-size:.85rem}
+.rodape a{color:#697B93}
+</style>
+</head>
+<body>
+<div class="hero"><h1>inemaimg</h1><p>&gt; Servidor local multi-modelo de geração e edição de imagens com</p></div>
+<div class="nav"><a href="https://linnoff88-dev.github.io/arckhe-img/">Início</a><a href="https://linnoff88-dev.github.io/arckhe-img/guia/">Guia</a></div>
+<div class="wrap">
+<h1>inemaimg</h1>
+<p>> Servidor local multi-modelo de <strong>geração e edição de imagens</strong> com</p>
+<p>> hot-swap entre Qwen-Edit, FLUX.2 e ERNIE, exposto como API HTTP e</p>
+<p>> playground web. Roda em Docker no DGX Spark (GB10), consumido pelo</p>
+<p>> <a href="https://github.com/linnoff88-dev/timesmkt3">timesmkt3</a> como drop-in de</p>
+<p>> provider de imagens.</p>
+<p>!<a href="https://img.shields.io/badge/status-MVP-ff9f43">status</a> !<a href="https://img.shields.io/badge/licen%C3%A7a-projeto_interno-lightgrey">licença</a> !<a href="https://img.shields.io/badge/pytorch-2.11%20(NGC%2026.03">pytorch</a>-ee4c2c) !<a href="https://img.shields.io/badge/gpu-Blackwell%20GB10-76b900">gpu</a></p>
+<h2>Sobre o projeto</h2>
+<p>O <strong>inemaimg</strong> nasceu de uma necessidade concreta do timesmkt3: tínhamos</p>
+<p>que gerar centenas de imagens por semana pra campanhas de marketing,</p>
+<p>pagando por chamadas em APIs como Kie.ai, Pollinations e OpenAI —</p>
+<p>cada uma com licenças, preços e limites de rate diferentes. Com a</p>
+<p>chegada do <strong>DGX Spark (GB10 Grace-Blackwell Superchip)</strong> com 119 GB</p>
+<p>de memória unificada, ficou inviável *não* rodar tudo local.</p>
+<p>O servidor resolve três problemas de uma vez:</p>
+<p>1. <strong>Multi-modelo sob demanda</strong> — uma mesma API expõe 4 modelos de</p>
+<p>imagem com perfis complementares (velocidade, qualidade, licença</p>
+<p>comercial) e troca entre eles em memória conforme a requisição.</p>
+<p>2. <strong>Licenciamento claro</strong> — Qwen-Edit-2511 (Apache 2.0) e ERNIE</p>
+<p>(aberta) pra uso comercial; FLUX.2-klein e FLUX.2-dev (non-commercial)</p>
+<p>pra iteração rápida e render premium durante o dev.</p>
+<p>3. <strong>Drop-in pra o timesmkt3</strong> — um `generateImage(outputPath, prompt,</p>
+<p>model, aspect)` que substitui qualquer outro provider sem mexer</p>
+<p>nos call-sites.</p>
+<p><strong>Stack:</strong> Python 3.12 + FastAPI + diffusers (git main) + PyTorch 2.11</p>
+<p>(NGC <code>26.03-py3</code> arm64-sbsa) + Docker Compose.</p>
+<p><strong>Arquitetura resumida:</strong></p>
+<pre>
+   timesmkt3 / curl / browser
+            │
+            ▼
+  ┌───────────────────┐
+  │  FastAPI gateway  │  → /health /models /generate
+  │  asyncio.Lock GPU │
+  └─────────┬─────────┘
+            │  (hot swap quando o modelo pedido != carregado)
+            ▼
+  ┌───────────────────┐
+  │  Model Registry   │
+  │  qwen-edit-2511   │  ← Apache 2.0, motor principal (prewarm)
+  │  flux2-klein      │  ← non-commercial, 4 steps, o mais rápido
+  │  ernie            │  ← aberta, T2I puro
+  │  flux2-dev        │  ← non-commercial, 4-bit, premium
+  └─────────┬─────────┘
+            ▼
+  ┌───────────────────┐
+  │  NVIDIA GB10      │  119 GB memória unificada, sm_120
+  │  1 modelo quente  │  (registry é trivialmente extensível
+  │                   │   pra multi-hot no futuro)
+  └───────────────────┘
+</pre>
+<p>Mais contexto:</p>
+<ul>
+<li>Visão, decisões de arquitetura, roadmap → <a href="./PROJETO.md"><code>PROJETO.md</code></a></li>
+<li>Comparação técnica dos modelos, VRAM, licenças → <a href="./MODELOS.md"><code>MODELOS.md</code></a></li>
+<li>Histórico de integração com o timesmkt3 → <a href="./timesmkt3.md"><code>timesmkt3.md</code></a></li>
+<li>Guia de prompting + parâmetros do FLUX.2-klein → <a href="./docs/flux2-klein.md"><code>docs/flux2-klein.md</code></a></li>
+<li>Adaptar o MESMO prompt por provedor/modelo (locais medidos; nuvem marcada como não verificada) → <a href="./docs/prompt-por-provedor.md"><code>docs/prompt-por-provedor.md</code></a></li>
+<li>Comparativo de qualidade, steps e fluxo recomendado → <a href="./docs/comparativo-modelos.md"><code>docs/comparativo-modelos.md</code></a></li>
+</ul>
+<h2>Instalação</h2>
+<h3>1. Requisitos de hardware e sistema</h3>
+<table>
+<tr><th>Item</th><th>Alvo deste projeto</th><th>Mínimo pra rodar</th></tr>
+<tr><th>GPU</th><th>NVIDIA GB10 (Blackwell, sm_120)</th><th>qualquer GPU com ≥ 24 GB VRAM</th></tr>
+<tr><th>Arquitetura</th><th>arm64-sbsa (NGC 26.03 tem build oficial)</th><th>x86_64 também funciona, mas precisa swapar a base image pro build amd64 correspondente</th></tr>
+<tr><th>RAM</th><th>119 GB unificada (GB10)</th><th>32 GB + 24 GB VRAM discreta</th></tr>
+<tr><th>Disco</th><th>~100 GB livres em `~/.cache/huggingface`</th><th>~50 GB mínimo (só Qwen-Edit + FLUX.2-klein)</th></tr>
+<tr><th>Driver NVIDIA</th><th>580.x+ (CUDA 13)</th><th>550.x+ (CUDA 12.4)</th></tr>
+<tr><th>Docker</th><th>Compose v2 + NVIDIA Container Toolkit ou CDI</th><th>idem</th></tr>
+<tr><th>SO</th><th>Linux (testado em Ubuntu 24.04 kernel 6.14 NVIDIA)</th><th>qualquer Linux com suporte ao nvidia runtime</th></tr>
+</table>
+<p>> <strong>Nota sobre Blackwell / sm_120:</strong> o PyTorch 2.7 do NGC <code>25.03-py3</code></p>
+<p>> tinha kernels ausentes pra várias operações em sm_120 e caía em</p>
+<p>> fallbacks lentos (uma geração de 4 steps demorava ~290s). O bump</p>
+<p>> pro NGC <code>26.03-py3</code> (PyTorch 2.11) resolveu isso — mesma geração</p>
+<p>> agora roda em ~31s. Se você for reimplantar noutra base image,</p>
+<p>> valide com um smoke test antes e leia <code>loaders/_blackwell_shims.py</code></p>
+<p>> pra entender o workaround do <code>nvrtc</code> que ainda está ativo.</p>
+<h3>2. Pré-requisitos no host</h3>
+<pre>
+# Verificar GPU + driver
+nvidia-smi
+
+# Verificar Docker com acesso a GPU (NVIDIA Container Toolkit)
+docker run --rm --gpus all nvcr.io/nvidia/pytorch:26.03-py3 nvidia-smi
+# Se esse comando retornar um nvidia-smi válido, a stack do host está OK.
+
+# Verificar espaço livre pro cache de modelos
+df -h ~/.cache/huggingface || df -h $HOME
+</pre>
+<p>Se o segundo comando falhar com erro de runtime, instale o</p>
+<p><a href="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html">NVIDIA Container Toolkit</a></p>
+<p>antes de continuar.</p>
+<h3>3. Clonar e entrar no diretório</h3>
+<pre>
+git clone git@github.com:linnoff88-dev/inemaimg.git
+cd inemaimg
+</pre>
+<p>Estrutura que você vai ver:</p>
+<pre>
+inemaimg/
+├── server.py                  # FastAPI + registry + asyncio lock
+├── loaders/
+│   ├── _blackwell_shims.py    # workaround de nvrtc pra sm_120
+│   ├── qwen_edit.py           # motor principal (Apache 2.0)
+│   ├── ernie.py               # text-to-image aberto
+│   ├── flux2_klein.py         # T2I + edit, 4 steps (non-commercial)
+│   └── flux2_dev.py           # T2I premium 4-bit (non-commercial)
+├── web/index.html             # playground servido em /
+├── Dockerfile                 # base NGC 26.03-py3 arm64-sbsa
+├── docker-compose.yml
+├── requirements.txt
+├── PROJETO.md  MODELOS.md  timesmkt3.md  README.md
+</pre>
+<h3>4. Autenticar no HuggingFace (obrigatório pros modelos gated)</h3>
+<p>FLUX.2-klein e FLUX.2-dev são gated — exigem aprovação na página do</p>
+<p>modelo <strong>e</strong> um token HF exportado pro container. Ver a seção</p>
+<p><a href="#acesso-a-modelos-gated-flux2">Acesso a modelos gated (FLUX.2)</a> abaixo</p>
+<p>pro passo-a-passo completo. Se você só vai usar <code>qwen-edit-2511</code> ou</p>
+<p><code>ernie</code>, <strong>pule essa etapa</strong>: eles são públicos.</p>
+<p>Jeito rápido, assumindo que você já aprovou os gates e já rodou</p>
+<p><code>huggingface-cli login</code> no host:</p>
+<pre>
+export HF_TOKEN=$(cat ~/.cache/huggingface/token)
+</pre>
+<p>O <code>docker-compose.yml</code> já faz <code>HF_TOKEN=${HF_TOKEN:-}</code>, então qualquer</p>
+<p>valor exportado no shell é passado pro container. Se a variável não</p>
+<p>estiver setada, só os modelos públicos carregam.</p>
+<h3>5. Primeiro boot (build + download dos pesos)</h3>
+<pre>
+docker compose up -d --build
+docker compose logs -f
+</pre>
+<p>O que acontece internamente:</p>
+<p>1. <strong>Build da imagem</strong> (~10 min na primeira vez, 2–3 min nas seguintes).</p>
+<p>A base NGC <code>26.03-py3</code> arm64-sbsa tem ~20 GB — o pull ocupa mais</p>
+<p>tempo que o build em si.</p>
+<p>2. <strong>Prewarm assíncrono do Qwen-Edit-2511</strong> (<code>INEMAIMG_PREWARM=qwen-edit-2511</code></p>
+<p>no compose). Na primeira subida, baixa <strong>~40 GB de pesos</strong> via</p>
+<p>hf_transfer. Em uma conexão típica residencial isso leva <strong>~10–20 min</strong>;</p>
+<p>em fibra empresarial, ~5 min. Os modelos ficam cacheados em</p>
+<p><code>~/.cache/huggingface</code> (volume montado), então boots seguintes não</p>
+<p>re-baixam nada — só carregam pra VRAM em ~4 min.</p>
+<p>3. <strong><code>/health</code> responde imediatamente</strong> mesmo durante o download — o</p>
+<p>prewarm roda em task separada. Você pode pollar o campo</p>
+<p><code>prewarm_status</code> até ele virar <code>ready</code>:</p>
+<pre>
+# Em outro terminal enquanto o boot acontece:
+watch -n 2 &#x27;curl -s localhost:8000/health | python3 -m json.tool&#x27;
+</pre>
+<p>Estados possíveis do <code>prewarm_status</code>:</p>
+<ul>
+<li><code>running</code> → download ou load em andamento, esperar</li>
+<li><code>ready</code> → primeira geração vai rodar na hora</li>
+<li><code>failed</code> → olhar <code>prewarm_error</code> no JSON e <code>docker compose logs inemaimg</code></li>
+</ul>
+<h3>6. Verificar que está tudo funcionando</h3>
+<pre>
+# 1. Health check
+curl -s localhost:8000/health | python3 -m json.tool
+# Deve retornar prewarm_status: ready e gpu_memory_allocated_gb &gt; 0
+
+# 2. Listar modelos
+curl -s localhost:8000/models | python3 -m json.tool
+
+# 3. Playground no browser
+#    Abra: http://localhost:8000/  (ou o IP do host na LAN)
+</pre>
+<p>Na UI você vai ver:</p>
+<ul>
+<li>Badge verde "pronto — qwen-edit-2511 · 53.79 GB" no canto superior direito</li>
+<li>Select com os 4 modelos disponíveis</li>
+<li>Controles de prompt, tamanho, steps, cfg, seed</li>
+<li>Histórico persistente das suas gerações</li>
+</ul>
+<h3>7. Smoke test real (opcional mas recomendado)</h3>
+<p>Dispara uma geração simples de 4 steps no Qwen-Edit pra confirmar que</p>
+<p>a GPU tá processando de verdade:</p>
+<pre>
+python3 - &lt;&lt;&#x27;PY&#x27;
+import base64, io, json, urllib.request
+from PIL import Image, ImageDraw
+
+img = Image.new(&quot;RGB&quot;, (384, 384), (40, 60, 130))
+ImageDraw.Draw(img).rectangle([96, 96, 288, 288], fill=(220, 180, 40))
+buf = io.BytesIO(); img.save(buf, format=&quot;PNG&quot;)
+b64 = base64.b64encode(buf.getvalue()).decode()
+
+req = urllib.request.Request(
+    &quot;http://localhost:8000/generate&quot;,
+    data=json.dumps({
+        &quot;model&quot;: &quot;qwen-edit-2511&quot;,
+        &quot;prompt&quot;: &quot;change the yellow square into a red circle&quot;,
+        &quot;images&quot;: [b64],
+        &quot;steps&quot;: 4,
+        &quot;seed&quot;: 42,
+    }).encode(),
+    headers={&quot;content-type&quot;: &quot;application/json&quot;},
+)
+with urllib.request.urlopen(req, timeout=900) as r:
+    j = json.loads(r.read())
+    print(f&quot;OK: {j[&#x27;generation_time_s&#x27;]}s on {j[&#x27;model_used&#x27;]}, vram {j[&#x27;gpu_memory_allocated_gb&#x27;]} GB&quot;)
+    with open(&quot;/tmp/inemaimg_smoke.png&quot;, &quot;wb&quot;) as f:
+        f.write(base64.b64decode(j[&quot;image&quot;]))
+print(&quot;saved /tmp/inemaimg_smoke.png&quot;)
+PY
+</pre>
+<p>Tempos esperados no GB10:</p>
+<ul>
+<li><strong>4 steps em 384²</strong>: ~30s (primeira vez, ~31s; subsequentes, ~25s)</li>
+<li><strong>40 steps em 1024²</strong> (recomendado do Qwen): ~3–4 min</li>
+<li><strong>4 steps em 512²</strong> no FLUX.2-klein: alguns segundos (depois que</li>
+</ul>
+<p>terminar de baixar os ~35 GB do klein)</p>
+<h3>8. Parar, reiniciar, troubleshoot</h3>
+<pre>
+# Parar
+docker compose down
+
+# Reiniciar preservando o cache HF
+docker compose restart
+
+# Rebuild da imagem (necessário só quando mexe em server.py, loaders/,
+# Dockerfile ou requirements.txt — arquivos em web/ são volume mount
+# e atualizam na hora)
+docker compose up -d --build
+
+# Logs ao vivo
+docker compose logs -f
+
+# Entrar no container pra debugar
+docker compose exec inemaimg bash
+</pre>
+<p>Causas comuns de falha no boot:</p>
+<table>
+<tr><th>Sintoma</th><th>Causa provável</th><th>Fix</th></tr>
+<tr><th>`prewarm_status: failed`</th><th>`INEMAIMG_PREWARM` aponta pra um id fora do registry</th><th>conferir `server.py:REGISTRY` e corrigir o compose</th></tr>
+<tr><th>`403 Forbidden` no download</th><th>modelo gated sem `HF_TOKEN`</th><th>ver seção [Acesso a modelos gated](#acesso-a-modelos-gated-flux2)</th></tr>
+<tr><th>`CUDA out of memory`</th><th>outro processo segurou a GPU</th><th>`nvidia-smi` → matar processo; ou ajustar `USE_CPU_OFFLOAD=True` no loader</th></tr>
+<tr><th>`nvrtc: invalid value for --gpu-architecture`</th><th>base image sem kernels pra sm_120</th><th>**não deveria acontecer no 26.03**; se acontecer, o shim em `loaders/_blackwell_shims.py` já cobre o caso conhecido — abrir issue descrevendo a op que falhou</th></tr>
+<tr><th>`/health` trava durante geração</th><th>versão antiga rodando `pipe()` no event loop</th><th>o fix já está no `main` (executor), puxar `git pull &amp;&amp; docker compose up -d --build`</th></tr>
+</table>
+<h2>Subir o serviço (quick reference)</h2>
+<pre>
+# 1. (primeira vez) exportar token do HF pra repos gated
+export HF_TOKEN=$(cat ~/.cache/huggingface/token)  # ou hf_xxx direto
+
+# 2. subir
+docker compose up -d --build
+
+# 3. acompanhar logs enquanto o prewarm acontece
+docker compose logs -f
+</pre>
+<p>O primeiro boot faz download dos pesos do modelo pré-aquecido (<code>qwen-edit-2511</code>,</p>
+<p>~40 GB). Boots seguintes reusam o cache em <code>~/.cache/huggingface</code>.</p>
+<ul>
+<li><strong>UI de teste:</strong> http://localhost:8000/</li>
+<li><strong>API:</strong> http://localhost:8000/health, <code>/models</code>, <code>/generate</code></li>
+</ul>
+<h2>Endpoints</h2>
+<h3>`GET /health`</h3>
+<pre>
+{
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;loaded_model&quot;: &quot;qwen-edit-2511&quot;,
+  &quot;prewarm_status&quot;: &quot;ready&quot;,
+  &quot;prewarm_error&quot;: null,
+  &quot;gpu_memory_allocated_gb&quot;: 53.79,
+  &quot;cuda_available&quot;: true
+}
+</pre>
+<p><code>prewarm_status</code> é um de <code>idle | running | ready | failed</code>. O prewarm roda</p>
+<p>assíncrono — o <code>/health</code> responde imediatamente no boot e você pode pollar</p>
+<p>essa chave até virar <code>ready</code>.</p>
+<h3>`GET /models`</h3>
+<p>Lista modelos disponíveis no registry e qual está atualmente carregado.</p>
+<h3>`POST /models/load`</h3>
+<p>Pré-carrega um modelo específico. Útil pra aquecer antes de uma rajada.</p>
+<pre>
+{ &quot;model&quot;: &quot;flux2-klein&quot; }
+</pre>
+<h3>`POST /generate`</h3>
+<p>Gera uma imagem. Troca o modelo em memória se necessário (custa o swap).</p>
+<pre>
+{
+  &quot;model&quot;: &quot;qwen-edit-2511&quot;,
+  &quot;prompt&quot;: &quot;coloque o produto na cozinha, luz quente&quot;,
+  &quot;images&quot;: [&quot;&lt;base64 PNG/JPEG&gt;&quot;, &quot;...&quot;],
+  &quot;steps&quot;: 40,
+  &quot;true_cfg_scale&quot;: 4.0,
+  &quot;seed&quot;: 42
+}
+</pre>
+<p>Retorna:</p>
+<pre>
+{
+  &quot;image&quot;: &quot;&lt;base64 PNG&gt;&quot;,
+  &quot;model_used&quot;: &quot;qwen-edit-2511&quot;,
+  &quot;generation_time_s&quot;: 205.4,
+  &quot;gpu_memory_allocated_gb&quot;: 53.81
+}
+</pre>
+<h2>Modelos registrados</h2>
+<table>
+<tr><th>ID</th><th>Tipo</th><th>Licença</th><th>Notas</th></tr>
+<tr><th>`qwen-edit-2511`</th><th>Edição + multi-imagem</th><th>Apache 2.0</th><th>Motor principal. Exige 1–3 imagens de referência.</th></tr>
+<tr><th>`ernie`</th><th>Text-to-image puro</th><th>Aberta</th><th>Rejeita `images`.</th></tr>
+<tr><th>`flux2-klein`</th><th>T2I + edição, 4 steps</th><th>FLUX **Non-Commercial**</th><th>Até 4 ref images. `guidance_scale` ignorado (fixo 1.0). Sem `negative_prompt`. [Guia completo](./docs/flux2-klein.md).</th></tr>
+<tr><th>`flux2-dev`</th><th>T2I premium, 4-bit</th><th>FLUX **Non-Commercial**</th><th>Usa `diffusers/FLUX.2-dev-bnb-4bit`. Gated.</th></tr>
+</table>
+<p>> <strong>Aviso de licença:</strong> <code>flux2-klein</code> e <code>flux2-dev</code> são FLUX Non-Commercial.</p>
+<p>> Se o inemaimg for embutido num produto comercial sem acordo com a BFL,</p>
+<p>> remova-os do <code>REGISTRY</code> em <code>server.py</code> antes do deploy.</p>
+<h2>Qualidade e inference steps</h2>
+<p>Cada modelo tem um <strong>ponto ótimo de steps</strong> — além dele, você gasta</p>
+<p>tempo sem ganho visível. Detalhes completos em</p>
+<p><a href="./docs/comparativo-modelos.md"><code>docs/comparativo-modelos.md</code></a>.</p>
+<table>
+<tr><th>Modelo</th><th>Steps recomendado</th><th>Mais steps ajuda?</th><th>Qualidade relativa</th></tr>
+<tr><th>`flux2-dev`</th><th>**28**</th><th>Sim, até ~28 — marginal depois</th><th>Topo absoluto (32B)</th></tr>
+<tr><th>`qwen-edit-2511`</th><th>**40**</th><th>Sim, até ~40 — platô depois</th><th>Muito boa (foco em edição/fidelidade)</th></tr>
+<tr><th>`flux2-klein`</th><th>**4**</th><th>**NÃO** — piora acima de 4 (step-distilled)</th><th>Boa (~85% do dev)</th></tr>
+<tr><th>`ernie`</th><th>**50**</th><th>Sim, até ~50 — platô depois</th><th>Competente (8B)</th></tr>
+</table>
+<p><strong>Fluxo recomendado:</strong></p>
+<pre>
+iteração de prompt  →  flux2-klein (512², 4 steps)         →  segundos
+validação visual    →  flux2-klein (1024², 4 steps)        →  ~1 min
+render final        →  flux2-dev (1024², 28 steps)         →  ~3 min
+edição com produto  →  qwen-edit-2511 + ref images         →  ~4 min
+produção comercial  →  qwen-edit-2511 ou ernie (licença OK)
+</pre>
+<h2>Consumindo de um cliente Node (timesmkt3)</h2>
+<p>O inemaimg foi desenhado pra ser consumido como uma API HTTP qualquer. No</p>
+<p>timesmkt3 (<code>~/projetos/timesmkt3</code>) ele já está wireado como um "provider"</p>
+<p>no mesmo padrão dos outros (kie, pollinations, piramyd), com drop-in zero</p>
+<p>nos call-sites da pipeline.</p>
+<h3>Arquivos tocados no timesmkt3</h3>
+<ul>
+<li><code>pipeline/generate-image-inemaimg.js</code> — provider novo. Exporta</li>
+</ul>
+<p><code>generateImage(outputPath, prompt, model, aspectRatio)</code>, <code>AVAILABLE_MODELS</code>,</p>
+<p><code>DEFAULT_MODEL</code>, <code>BASE_URL</code> e <code>getHealth</code>. Modo CLI incluso.</p>
+<ul>
+<li><code>pipeline/worker.js</code> — adicionados o <code>require('./generate-image-inemaimg')</code></li>
+</ul>
+<p>e a branch <code>if (p === 'inemaimg') return inemaimgProvider;</code> dentro de</p>
+<p><code>getImageProvider()</code>.</p>
+<p>Qualquer módulo da pipeline que use o dispatcher</p>
+<p>(<code>worker.js</code>, <code>worker-video.js</code>, <code>worker-ad-creative.js</code>, <code>worker-video-pro.js</code>)</p>
+<p>passa a falar com o inemaimg automaticamente quando a env abaixo estiver</p>
+<p>setada — zero mudança nos call-sites.</p>
+<h3>Variáveis de ambiente (no `.env` do timesmkt3)</h3>
+<pre>
+IMAGE_PROVIDER=inemaimg                   # ativa o dispatcher
+INEMAIMG_URL=http://localhost:8000        # ou http://&lt;ip-do-servidor&gt;:8000
+INEMAIMG_MODEL=flux2-klein                # default; também: qwen-edit-2511, ernie, flux2-dev
+INEMAIMG_QUALITY=fast                     # fast (padrão) | high
+# INEMAIMG_TIMEOUT_S=1800                 # opcional; 30 min cobre cold starts
+</pre>
+<h3>Perfis `fast` vs `high`</h3>
+<table>
+<tr><th>Modelo</th><th>`fast`</th><th>`high`</th></tr>
+<tr><th>`flux2-klein`</th><th>4 steps, 512²</th><th>4 steps, 1024²</th></tr>
+<tr><th>`qwen-edit-2511`</th><th>15 steps, 512²</th><th>40 steps, 1024²</th></tr>
+<tr><th>`ernie`</th><th>20 steps, 512²</th><th>50 steps, 1024²</th></tr>
+<tr><th>`flux2-dev`</th><th>10 steps, 512²</th><th>28 steps, 1024²</th></tr>
+</table>
+<p><code>fast</code> é pra iterar rápido durante dev; <code>high</code> é pra renders finais. Trocar</p>
+<p>o perfil é só mudar a env — não requer rebuild nem restart do timesmkt3.</p>
+<h3>Smoke test direto pela CLI (antes de rodar a pipeline)</h3>
+<pre>
+cd ~/projetos/timesmkt3
+node pipeline/generate-image-inemaimg.js /tmp/teste.png &quot;prompt aqui&quot; flux2-klein 1:1
+</pre>
+<p>O CLI bate primeiro no <code>/health</code> pra te dar um status (modelo carregado,</p>
+<p><code>prewarm_status</code>, VRAM) e só então dispara <code>/generate</code>. Se o <code>flux2-klein</code></p>
+<p>ainda não terminou de baixar, passa <code>qwen-edit-2511</code> no lugar — ele é o</p>
+<p>modelo pré-aquecido pelo <code>INEMAIMG_PREWARM</code> do <code>docker-compose.yml</code>.</p>
+<h3>Modelos gated</h3>
+<p><code>flux2-klein</code> e <code>flux2-dev</code> são gated no HF. O token tem que estar</p>
+<p>disponível <strong>no container do inemaimg</strong> (não no timesmkt3 — o timesmkt3 só</p>
+<p>fala HTTP com o inemaimg, não baixa pesos). Ver a seção abaixo sobre</p>
+<p><code>HF_TOKEN</code>.</p>
+<h3>Integração programática (fora do CLI)</h3>
+<pre>
+const inemaimg = require(&#x27;./pipeline/generate-image-inemaimg&#x27;);
+
+// Health check antes de um batch pesado
+const health = await inemaimg.getHealth();
+if (health.prewarm_status !== &#x27;ready&#x27;) {
+  // modelo ainda carregando — esperar ou cair num fallback
+}
+
+// Uma geração
+await inemaimg.generateImage(
+  &#x27;/path/out.png&#x27;,
+  &#x27;a cyberpunk cat in a neon alley&#x27;,
+  &#x27;flux2-klein&#x27;,
+  &#x27;16:9&#x27;,
+);
+</pre>
+<h2>Acesso a modelos gated (FLUX.2)</h2>
+<p>Os modelos FLUX.2 exigem aprovação no HuggingFace antes de baixar:</p>
+<p>1. Logue em https://huggingface.co/ e visite:</p>
+<ul>
+<li>https://huggingface.co/black-forest-labs/FLUX.2-klein-9B</li>
+<li>https://huggingface.co/diffusers/FLUX.2-dev-bnb-4bit</li>
+<li>(ERNIE e Qwen-Edit são abertos, não precisam de aprovação)</li>
+</ul>
+<p>2. Clique em <strong>"Request access"</strong> em cada página. Aprovação para uso não</p>
+<p>comercial costuma ser instantânea.</p>
+<p>3. Gere um token *read-only* em</p>
+<p>https://huggingface.co/settings/tokens e exporte antes de subir:</p>
+<pre>
+   export HF_TOKEN=hf_xxx
+   docker compose up -d --build
+</pre>
+<p>O <code>docker-compose.yml</code> já repassa <code>HF_TOKEN</code> pro container. Se a variável</p>
+<p>não estiver no ambiente, só os modelos públicos carregam — os gated</p>
+<p>retornam HTTP 403 com instrução no <code>detail</code>.</p>
+<h2>Estrutura do código</h2>
+<pre>
+inemaimg/
+├── server.py              # FastAPI + registry + lock serializado
+├── loaders/
+│   ├── __init__.py
+│   ├── _blackwell_shims.py  # workaround sm_120 (ver abaixo)
+│   ├── qwen_edit.py
+│   ├── ernie.py
+│   ├── flux2_klein.py
+│   └── flux2_dev.py
+├── web/index.html         # playground (vanilla JS, servido em /)
+├── docker-compose.yml
+├── Dockerfile             # base nvcr.io/nvidia/pytorch:26.03-py3 arm64-sbsa
+└── requirements.txt
+</pre>
+<p>Cada loader expõe <code>load()</code> e <code>generate(pipe, req, images)</code>. Pra adicionar um</p>
+<p>modelo novo, solte um arquivo em <code>loaders/</code> e registre a classe em</p>
+<p><code>REGISTRY</code> no <code>server.py</code>.</p>
+<h2>Concorrência</h2>
+<p>Uma única <code>asyncio.Lock</code> serializa todo acesso à GPU. Isso garante que a</p>
+<p>gente nunca roda duas gerações ao mesmo tempo (OOM seguro) e serializa</p>
+<p>trocas de modelo. <code>pipe()</code> e <code>_load()</code> rodam em <code>run_in_executor</code> pra não</p>
+<p>travar o event loop — <code>/health</code> continua respondendo durante uma geração</p>
+<p>longa.</p>
+<h2>Quirks da plataforma (Blackwell / GB10 / sm_120)</h2>
+<h3>Shim de `nvrtc` (`loaders/_blackwell_shims.py`)</h3>
+<p>Alguns kernels do PyTorch são JIT-compilados via <code>nvrtc</code> no primeiro uso.</p>
+<p>No NGC 25.03 isso explodia com `"nvrtc: error: invalid value for</p>
+<p>--gpu-architecture (-arch)"<code> pra </code>Tensor.prod()<code> e </code>Tensor.cumprod()` em</p>
+<p>tensores CUDA específicos — a thrash clássica é o <code>image_grid_thw.prod(-1)</code></p>
+<p>dentro do encoder Qwen2.5-VL.</p>
+<p>O shim em <code>_blackwell_shims.py</code> faz um monkey-patch minúsculo que roteia</p>
+<p>prod/cumprod de tensores <strong>int-CUDA</strong> e <strong>float-CUDA pequenos</strong> (≤ 1024</p>
+<p>elementos) via CPU. Grandes reduções float continuam na GPU.</p>
+<p>Remover este arquivo quando a base image tiver kernels nativos pra todos</p>
+<p>os caminhos (teste: tirar, rodar uma geração com imagem de referência; se</p>
+<p>funcionar e não degradar perf, foi). Dependência já mínima — foi movida</p>
+<p>prum arquivo separado justamente pra remover fácil.</p>
+<h3>Base image bumpada</h3>
+<p><code>Dockerfile</code> usa <code>nvcr.io/nvidia/pytorch:26.03-py3</code>. O <code>25.03</code> rodava mas</p>
+<p>uma geração Qwen-Edit de 4 steps demorava <strong>~290s steady-state</strong> porque</p>
+<p>vários paths de atenção caíam em implementações de referência. No <code>26.03</code></p>
+<p>(PyTorch 2.11) a mesma geração cai pra ~31s. Sem offload CPU (GB10 tem</p>
+<p>memória unificada — offload é contraproducente aqui).</p>
+<h2>Débito técnico conhecido</h2>
+<ul>
+<li><strong>Porta exposta em <code>0.0.0.0</code> sem auth.</strong> Temporário, pra permitir testes</li>
+</ul>
+<p>a partir de outras máquinas da LAN. Antes de produção: reverter pra</p>
+<p><code>127.0.0.1:8000:8000</code> ou adicionar middleware de API key.</p>
+<ul>
+<li><strong>Perf ainda abaixo do ideal teórico.</strong> 4 steps em ~31s é ~9x melhor que</li>
+</ul>
+<p>antes, mas o hardware provavelmente aguenta ~8s. Investigar com</p>
+<p><code>torch.profiler</code> se o uso real pedir.</p>
+<h2>Troubleshooting</h2>
+<h3>&quot;Unexpected token &#x27;I&#x27;&quot; no UI</h3>
+<p>Significa que o backend devolveu um HTML "Internal Server Error" em vez</p>
+<p>de JSON — alguma exception escapou dos handlers. Ver `docker compose logs</p>
+<p>inemaimg` pra a traceback real.</p>
+<h3>&quot;model X is gated on HuggingFace&quot;</h3>
+<p>Falta <code>HF_TOKEN</code> no ambiente ou o usuário do token não tem acesso ao repo.</p>
+<p>Ver seção *Acesso a modelos gated* acima.</p>
+<h3>`prewarm_status: &quot;failed&quot;`</h3>
+<p>Olhar <code>prewarm_error</code> no <code>/health</code> e <code>docker compose logs inemaimg</code>.</p>
+<p>Causas comuns: sem espaço em disco pro cache HF, sem token pra um modelo</p>
+<p>gated, <code>INEMAIMG_PREWARM</code> apontando pra um id fora do registry.</p>
+<h3>Geração trava e GPU fica em 96% sem retornar</h3>
+<p>Aconteceu no NGC 25.03. O fix foi bumpar a base image — se reaparecer no</p>
+<p>26.03, é regressão nova e provavelmente outro op caindo em fallback sm_120.</p>
+</div>
+<div class="rodape">ARCKHÉ AI · <a href="https://github.com/linnoff88-dev/arckhe-img">arckhe-img</a></div>
+</body>
+</html>
