@@ -1,5 +1,5 @@
 # inemaimg
-[![ARCKHÉ AI](capa/capa.png)](https://linnoff88-dev.github.io/arckhe-img/)
+[![ARCKHÉ AI](capa/capa.png)](https://linnoff88-dev.github.io/arckhe-img/guia/)
 
 
 > Servidor local multi-modelo de **geração e edição de imagens** com
